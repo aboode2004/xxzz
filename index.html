@@ -214,12 +214,12 @@ placeholder="ابحث عن اسم خريج...">
 required autocomplete="name"
 placeholder="اكتب اسمك الثلاثي">
 
-<button id="submit" class="primary" disabled>
+<button id="submit" class="primary">
 سجّل اسمي
 </button>
 </form>
 
-<p id="message" class="status">جارٍ الاتصال بقاعدة البيانات...</p>
+<p id="message" class="status">أدخل اسمك واضغط تسجيل.</p>
 </section>
 </main>
 
@@ -247,7 +247,7 @@ const firebaseConfig = {
 
 firebase.initializeApp(firebaseConfig);
 
-// *** الإصلاح الأهم: إجبار Firestore على استخدام Long Polling ***
+// إجبار Firestore على استخدام Long Polling لحل مشكلة الاتصال
 firebase.firestore().settings({
   experimentalForceLongPolling: true,
   useFetchStreams: false,
@@ -262,12 +262,6 @@ const $ = id => document.getElementById(id);
 
 let names = [];
 let unsubscribe = null;
-
-// تفعيل زر التسجيل تلقائياً بعد 3 ثواني حتى لو تأخر الاتصال
-setTimeout(() => {
-  $("submit").disabled = false;
-  $("message").textContent = "يمكنك تسجيل اسمك الآن.";
-}, 3000);
 
 // Open and close admin drawer
 function drawer(open){
@@ -307,14 +301,13 @@ $("registerForm").onsubmit = async e => {
 
   }catch(error){
     console.error(error);
-    // إظهار رسالة خطأ أوضح
     let errMsg = "تعذّر التسجيل.";
     if(error.code === "permission-denied"){
-      errMsg += " صلاحيات قاعدة البيانات تمنع الإضافة. تأكد من قواعد Firestore.";
+      errMsg += " الصلاحيات تمنع الإضافة. تأكد من قواعد Firestore.";
     } else if(error.code === "unavailable"){
-      errMsg += " لا يمكن الوصول إلى قاعدة البيانات. جرب شبكة أخرى.";
+      errMsg += " لا يمكن الوصول لقاعدة البيانات. جرب شبكة أخرى.";
     } else {
-      errMsg += " تأكد من اتصال الإنترنت وقواعد Firestore.";
+      errMsg += " تأكد من اتصال الإنترنت.";
     }
     $("message").textContent = errMsg;
   }
