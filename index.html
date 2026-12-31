@@ -247,6 +247,13 @@ const firebaseConfig = {
 
 firebase.initializeApp(firebaseConfig);
 
+// *** الإصلاح الأهم: إجبار Firestore على استخدام Long Polling ***
+firebase.firestore().settings({
+  experimentalForceLongPolling: true,
+  useFetchStreams: false,
+  ignoreUndefinedProperties: true
+});
+
 const db = firebase.firestore();
 const auth = firebase.auth();
 const grads = db.collection("grads");
@@ -255,6 +262,12 @@ const $ = id => document.getElementById(id);
 
 let names = [];
 let unsubscribe = null;
+
+// تفعيل زر التسجيل تلقائياً بعد 3 ثواني حتى لو تأخر الاتصال
+setTimeout(() => {
+  $("submit").disabled = false;
+  $("message").textContent = "يمكنك تسجيل اسمك الآن.";
+}, 3000);
 
 // Open and close admin drawer
 function drawer(open){
@@ -294,8 +307,16 @@ $("registerForm").onsubmit = async e => {
 
   }catch(error){
     console.error(error);
-    $("message").textContent=
-      "تعذّر التسجيل. تأكد من اتصال الإنترنت وقواعد Firestore.";
+    // إظهار رسالة خطأ أوضح
+    let errMsg = "تعذّر التسجيل.";
+    if(error.code === "permission-denied"){
+      errMsg += " صلاحيات قاعدة البيانات تمنع الإضافة. تأكد من قواعد Firestore.";
+    } else if(error.code === "unavailable"){
+      errMsg += " لا يمكن الوصول إلى قاعدة البيانات. جرب شبكة أخرى.";
+    } else {
+      errMsg += " تأكد من اتصال الإنترنت وقواعد Firestore.";
+    }
+    $("message").textContent = errMsg;
   }
 
   $("submit").disabled=false;
@@ -314,6 +335,7 @@ $("loginForm").onsubmit = async e => {
       password
     );
   }catch(error){
+    console.error(error);
     $("loginMsg").textContent=
       "تعذّر الدخول. تحقق من الرمز وحساب الأدمن.";
   }
